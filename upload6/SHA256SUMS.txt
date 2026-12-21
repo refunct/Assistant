@@ -1,3 +1,0 @@
-2a0162c1ab466eca61cb46137ace40535fbe2bcf11c5526d5b70d952f09b8d35  Assistant-6.0-Android.apk
-093d9f6a01ff17ac88a69fd17731437ffee30fd94b9699080badd4d806450161  Assistant-6.0-Astra-Linux-x86_64.tar.gz
-d74b11bd10be2003a55b874ba82c02b722c9f09bc107cd82b4c0f7411b47eac8  Assistant-6.0-Windows-x64.zip
