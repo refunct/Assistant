@@ -1,0 +1,32 @@
+name: Prepare release 6.0.2
+on:
+  push:
+    branches: [main]
+    paths: ['_release/SHA256SUMS.txt']
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          sparse-checkout: _release
+      - name: Assemble and verify complete distributives
+        shell: bash
+        run: |
+          set -euo pipefail
+          git sparse-checkout add downloads
+          mkdir -p downloads
+          test -f _release/SHA256SUMS.txt
+          for name in Assistant-6.0.2-Android.apk Assistant-6.0.2-Full-Windows-x64.zip Assistant-6.0.2-Astra-Linux-x86_64.tar.gz; do
+            cat "_release/$name".?? > "downloads/$name"
+          done
+          (cd downloads && sha256sum --strict -c "$GITHUB_WORKSPACE/_release/SHA256SUMS.txt")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- downloads
+          git rm -r -- _release
+          git commit -m "Разместить проверенные дистрибутивы 6.0.2"
+          git push origin HEAD:main
