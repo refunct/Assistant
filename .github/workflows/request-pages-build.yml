@@ -1,28 +1,32 @@
-name: Check Pages publication
+name: Publish Pages and verify source
 on:
   push:
     branches: [main]
     paths: ['.github/workflows/request-pages-build.yml']
 permissions:
   contents: read
-  pages: read
+  pages: write
 jobs:
-  check:
+  publish:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check publishing status
+      - name: Verify source and deployment
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          for i in {1..10}; do
+          gh api "repos/${GITHUB_REPOSITORY}/pages" --jq '{source,build_type,status,html_url}'
+          gh api "repos/${GITHUB_REPOSITORY}/pages/builds?per_page=5" --jq '.[] | {status,commit,created_at,error}'
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/pages/builds" --jq '{status,url}'
+          for i in {1..18}; do
             result=$(gh api "repos/${GITHUB_REPOSITORY}/pages/builds/latest" --jq '{status,commit,error}')
             echo "$result"
-            status=$(echo "$result" | jq -r .status)
-            if [[ "$status" == built ]]; then exit 0; fi
-            if [[ "$status" == errored ]]; then exit 1; fi
+            if curl --fail --silent --show-error --max-time 15 "https://refunct.github.io/Assistant/?check=${GITHUB_SHA}" | grep -q 'Assistant-6.0.3-Full-Windows-x64.zip'; then
+              echo 'Public website verified: 6.0.3'
+              exit 0
+            fi
             sleep 10
           done
           exit 1
