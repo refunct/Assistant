@@ -1,0 +1,29 @@
+name: Publish verified packages
+on:
+  push:
+    branches: [main]
+    paths: ['_release/**']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble and verify distributions
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p downloads
+          cat _release/win-* > downloads/Assistant-6.0.3-Full-Windows-x64.zip
+          cat _release/astra-* > downloads/Assistant-6.0.3-Astra-Linux-x86_64.tar.gz
+          cat _release/android-* > downloads/Assistant-6.0.3-Android.apk
+          cp _release/site/downloads/SHA256SUMS.txt downloads/SHA256SUMS.txt
+          (cd downloads && sha256sum -c SHA256SUMS.txt)
+          cp -a _release/site/. .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html README.md guide downloads assets
+          git rm -r _release .github/workflows/publish-packages.yml
+          git commit -m "Опубликовать версию 6.0.3 и проверить контрольные суммы"
+          git push origin HEAD:main
