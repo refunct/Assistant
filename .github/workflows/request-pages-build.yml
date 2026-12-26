@@ -1,18 +1,28 @@
-name: Request Pages publication
+name: Check Pages publication
 on:
   push:
     branches: [main]
     paths: ['.github/workflows/request-pages-build.yml']
-  workflow_dispatch:
 permissions:
   contents: read
-  pages: write
+  pages: read
 jobs:
-  publish:
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Request rebuild of the configured publishing source
+      - name: Check publishing status
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api --method POST "repos/${GITHUB_REPOSITORY}/pages/builds" --jq '{status, url}'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for i in {1..10}; do
+            result=$(gh api "repos/${GITHUB_REPOSITORY}/pages/builds/latest" --jq '{status,commit,error}')
+            echo "$result"
+            status=$(echo "$result" | jq -r .status)
+            if [[ "$status" == built ]]; then exit 0; fi
+            if [[ "$status" == errored ]]; then exit 1; fi
+            sleep 10
+          done
+          exit 1
