@@ -1,4 +1,4 @@
-name: Publish Pages and verify source
+name: Publish verified gh-pages branch
 on:
   push:
     branches: [main]
